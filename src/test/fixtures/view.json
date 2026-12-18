@@ -1,0 +1,4494 @@
+{
+  "custom": {
+    "corrected_mode": "read",
+    "displayRecipeCurrentlyInUseTab": false,
+    "displayStatusTab": true,
+    "enableParameterEditing": false,
+    "formIsValid": true,
+    "mode": {
+      "create": false,
+      "edit": false,
+      "read": true,
+      "runtime": false
+    },
+    "recipe": {
+      "version": {}
+    }
+  },
+  "params": {
+    "mode": "read",
+    "recipeId": 46,
+    "recipeVersionId": 123
+  },
+  "propConfig": {
+    "custom.corrected_mode": {
+      "binding": {
+        "config": {
+          "struct": {
+            "mode": "{view.params.mode}",
+            "status": "{view.custom.recipe.status}",
+            "version_id": "{view.params.recipeVersionId}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tmode \u003d str(value.mode).lower()\n\tversion_id \u003d int(value.version_id)\n\tstatus \u003d value.status\n\t\n\tif mode \u003d\u003d \"edit\":\n\t\ttry:\n\t\t\t# Accès direct aux propriétés Perspective (sans test isinstance)\n\t\t\tcan_edit \u003d bool(status.canEdit)\n\t\t\trights_can_edit \u003d bool(status.rights.canEdit)\n\t\t\t\n\t\t\t# Ligne de trace pour vérifier les valeurs en direct dans vos logs\n\t\t\tsystem.util.getLogger(\"DebugAlexi\").info(\n\t\t\t\t\"corrected_mode eval -\u003e v_id: %s, canEdit: %s, rights: %s\" % (version_id, can_edit, rights_can_edit)\n\t\t\t)\n\t\t\t\n\t\t\tif version_id \u003e\u003d 0 and can_edit and rights_can_edit:\n\t\t\t\treturn \"edit\"\n\t\texcept Exception as e:\n\t\t\tsystem.util.getLogger(\"DebugAlexi\").warn(\"corrected_mode: status en cours de chargement (%s)\" % str(e))\n\t\t\t\n\t\treturn \"read\"\n\t\t\n\treturn mode",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "onChange": {
+        "enabled": null,
+        "script": "\tlogger \u003d system.util.getLogger(\"DiagnosticMode\")\n\tv_id \u003d self.params.recipeVersionId\n\tcan_edit \u003d self.custom.recipe.status.canEdit\n\trights_edit \u003d self.custom.recipe.status.rights.canEdit\n\tlogger.info(\"Evaluation corrected_mode -\u003e versionId: %s, canEdit: %s, rights: %s\" % (v_id, can_edit, rights_edit))"
+      },
+      "persistent": true
+    },
+    "custom.displayRecipeCurrentlyInUseTab": {
+      "binding": {
+        "config": {
+          "path": "view.custom.mode.runtime"
+        },
+        "type": "property"
+      },
+      "persistent": true
+    },
+    "custom.displayStatusTab": {
+      "binding": {
+        "config": {
+          "expression": "toBoolean({view.custom.mode.edit} | {view.custom.mode.read})"
+        },
+        "type": "expr"
+      },
+      "persistent": true
+    },
+    "custom.enableParameterEditing": {
+      "binding": {
+        "config": {
+          "expression": "toBoolean({view.custom.mode.edit} || {view.custom.mode.create})"
+        },
+        "type": "expr"
+      },
+      "persistent": true
+    },
+    "custom.formIsValid": {
+      "binding": {
+        "config": {
+          "expression": "!isNull({view.custom.recipe.updated_data.version}) \u0026\u0026 len({view.custom.recipe.updated_data.version}) \u003e 0"
+        },
+        "type": "expr"
+      },
+      "persistent": true
+    },
+    "custom.mode": {
+      "binding": {
+        "config": {
+          "struct": {
+            "mode": "{view.custom.corrected_mode}",
+            "version_id": "{view.params.recipeVersionId}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tmodes \u003d (\u0027runtime\u0027, \u0027read\u0027, \u0027edit\u0027, \u0027create\u0027)\n\tmatch \u003d next((k for k in modes if k in value.mode.lower()), None)\n\n\tif not match:\n\t\teMsg \u003d u\"Le mode d\u0027entrée de la popup de recette version n° %s n\u0027est pas défini\" % value.version_id\n\t\tsystem.util.getLogger(\"RecipeParameterField\").error(eMsg)\n\t\traise ValueError(eMsg)\n\n\treturn {\n\t\t\tk: (k \u003d\u003d match) \n\t\t\tfor k in modes\n\t\t}",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "persistent": true
+    },
+    "custom.recipe": {
+      "persistent": true
+    },
+    "custom.recipe.data": {
+      "binding": {
+        "config": {
+          "expression": "// runScript(scriptFunction, pollRate, param1, param2, ...)\r\nrunScript(\"Recipe.main.get\", 0, {view.params.recipeId})"
+        },
+        "type": "expr"
+      }
+    },
+    "custom.recipe.status": {
+      "binding": {
+        "config": {
+          "struct": {
+            "status": "{view.custom.recipe.updated_data.status}",
+            "version_id": "{view.params.recipeVersionId}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tstatus_val \u003d value.status\n\tversion_id \u003d value.version_id\n\t\n\treturn Recipe.status.get_populated_status(\n\t    self\u003dself, \n\t    status\u003dstatus_val if status_val else \u0027DRAFT\u0027, \n\t    version_id\u003dversion_id\n\t)\n\t",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      }
+    },
+    "custom.recipe.updated_data": {
+      "binding": {
+        "config": {
+          "struct": {
+            "recipe": "{view.custom.recipe.data}",
+            "recipeVersion": "{view.custom.recipe.version.data}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\t# Concatene les données de recipeData et recipeVersionData\n\treturn dict(value[\u0027recipe\u0027], **dict(value[\u0027recipeVersion\u0027]))",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      }
+    },
+    "custom.recipe.version.data": {
+      "binding": {
+        "config": {
+          "expression": "// runScript(scriptFunction, pollRate, param1, param2, ...)\r\nrunScript(\"Recipe.version.get\", 0, {view.params.recipeId}, {view.params.recipeVersionId})"
+        },
+        "type": "expr"
+      }
+    },
+    "custom.recipe.version.params": {
+      "binding": {
+        "config": {
+          "expression": "// runScript(scriptFunction, pollRate, param1, param2, ...)\r\nrunScript(\"Recipe.parameter.get_parameters\", 0, {view.params.recipeVersionId}, {view.custom.corrected_mode})"
+        },
+        "type": "expr"
+      }
+    },
+    "params.mode": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.recipeId": {
+      "onChange": {
+        "enabled": null,
+        "script": "\tsystem.util.getLogger(\"DebugAlexi\").info(u\"version loaded!!\")"
+      },
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.recipeVersionId": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 931,
+      "width": 1311
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "Icon"
+            },
+            "position": {
+              "basis": "30px",
+              "shrink": 0
+            },
+            "props": {
+              "path": "material/post_add"
+            },
+            "type": "ia.display.icon"
+          },
+          {
+            "meta": {
+              "name": "Label"
+            },
+            "position": {
+              "grow": 1
+            },
+            "propConfig": {
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "expression": "if( {view.custom.mode.runtime},\r\n\t\u0027Recette en cours\u0027,\r\n\tif( {view.custom.mode.create},\r\n\t\t\u0027Ajout d\\\u0027une version de recette\u0027,\r\n\t\t\u0027Éditer une version de recette\u0027\r\n\t)\r\n)"
+                  },
+                  "type": "expr"
+                }
+              }
+            },
+            "type": "ia.display.label"
+          }
+        ],
+        "meta": {
+          "name": "title"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "classes": "Header/page-header"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "events": {
+                  "component": {
+                    "onCancelActionPerformed": {
+                      "config": {
+                        "script": "\tsystem.perspective.closePopup(id\u003d\u0027\u0027)"
+                      },
+                      "scope": "G",
+                      "type": "script"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "Form"
+                },
+                "position": {
+                  "grow": 1
+                },
+                "propConfig": {
+                  "props.data": {
+                    "binding": {
+                      "config": {
+                        "bidirectional": true,
+                        "coalesce": true,
+                        "path": "view.custom.recipe.updated_data"
+                      },
+                      "type": "property"
+                    }
+                  },
+                  "props.disabled": {
+                    "binding": {
+                      "config": {
+                        "expression": "toBoolean({view.custom.mode.runtime} || {view.custom.mode.read})"
+                      },
+                      "type": "expr"
+                    }
+                  }
+                },
+                "props": {
+                  "actions": {
+                    "disabled": true,
+                    "justify": "end"
+                  },
+                  "columns": {
+                    "align": "stretch",
+                    "items": [
+                      {
+                        "rows": {
+                          "align": "start",
+                          "items": [
+                            {
+                              "enabled": true,
+                              "enabledWhen": {},
+                              "style": {
+                                "classes": ""
+                              },
+                              "visible": true,
+                              "visibleWhen": {},
+                              "widgets": [
+                                {
+                                  "checkbox": {
+                                    "align": "center",
+                                    "checkedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box",
+                                      "style": {}
+                                    },
+                                    "indeterminateIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/indeterminate_check_box",
+                                      "style": {}
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "triState": false,
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "uncheckedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box_outline_blank",
+                                      "style": {}
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "ll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-time-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "lll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "dropdown": {
+                                    "allowCustomOptions": false,
+                                    "maxMenuHeight": 350,
+                                    "minMenuHeight": 150,
+                                    "multiSelect": false,
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [],
+                                    "placeholder": {
+                                      "color": "",
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {
+                                          "height": "16px",
+                                          "width": "16px"
+                                        }
+                                      },
+                                      "text": "Select..."
+                                    },
+                                    "search": {
+                                      "enabled": false,
+                                      "matching": "any",
+                                      "noResultsText": "No results found",
+                                      "searchParam": ""
+                                    },
+                                    "showClearIcon": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textAlign": "left",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrapMultiSelectValues": true
+                                  },
+                                  "email": {
+                                    "autoComplete": "off",
+                                    "multiple": false,
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "enabled": false,
+                                  "file-upload": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "fileSizeLimit": {
+                                          "value": 10
+                                        },
+                                        "maxUploads": {
+                                          "enabled": true,
+                                          "value": 5
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "supportedFileTypes": {
+                                          "enabled": false,
+                                          "value": []
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "id": "name",
+                                  "label": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "text": "Nom recette"
+                                  },
+                                  "layout": "column",
+                                  "number": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "max": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "min": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "step": {
+                                          "enabled": false,
+                                          "value": "any"
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "password": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "radio": {
+                                    "align": "center",
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": "value"
+                                      }
+                                    ],
+                                    "selectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_checked",
+                                      "style": {}
+                                    },
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "unselectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_unchecked",
+                                      "style": {}
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "readOnly": false,
+                                  "slider": {
+                                    "handleColor": "",
+                                    "labels": {
+                                      "interval": 20,
+                                      "show": false
+                                    },
+                                    "max": 100,
+                                    "min": 0,
+                                    "railColor": "",
+                                    "step": 1,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "trackColor": ""
+                                  },
+                                  "style": {
+                                    "classes": ""
+                                  },
+                                  "tabIndex": 0,
+                                  "tel": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text-area": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "spellCheck": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrap": "soft"
+                                  },
+                                  "time-picker": {
+                                    "defaultToNow": false,
+                                    "format": "LT",
+                                    "locale": "en",
+                                    "maxTime": null,
+                                    "minTime": null,
+                                    "showSpinners": true,
+                                    "style": {
+                                      "classes": ""
+                                    }
+                                  },
+                                  "toggle": {
+                                    "align": "center",
+                                    "color": {
+                                      "selected": "",
+                                      "unselected": ""
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "type": "text",
+                                  "url": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "visible": true
+                                },
+                                {
+                                  "checkbox": {
+                                    "align": "center",
+                                    "checkedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box",
+                                      "style": {}
+                                    },
+                                    "indeterminateIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/indeterminate_check_box",
+                                      "style": {}
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "triState": false,
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "uncheckedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box_outline_blank",
+                                      "style": {}
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "ll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-time-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "lll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "dropdown": {
+                                    "allowCustomOptions": false,
+                                    "maxMenuHeight": 350,
+                                    "minMenuHeight": 150,
+                                    "multiSelect": false,
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [],
+                                    "placeholder": {
+                                      "color": "",
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {
+                                          "height": "16px",
+                                          "width": "16px"
+                                        }
+                                      },
+                                      "text": "Select..."
+                                    },
+                                    "search": {
+                                      "enabled": false,
+                                      "matching": "any",
+                                      "noResultsText": "No results found",
+                                      "searchParam": ""
+                                    },
+                                    "showClearIcon": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textAlign": "left",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrapMultiSelectValues": true
+                                  },
+                                  "email": {
+                                    "autoComplete": "off",
+                                    "multiple": false,
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "enabled": false,
+                                  "file-upload": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "fileSizeLimit": {
+                                          "value": 10
+                                        },
+                                        "maxUploads": {
+                                          "enabled": true,
+                                          "value": 5
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "supportedFileTypes": {
+                                          "enabled": false,
+                                          "value": []
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "id": "product_code",
+                                  "label": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "text": "Nom produit"
+                                  },
+                                  "layout": "column",
+                                  "number": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "max": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "min": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "step": {
+                                          "enabled": false,
+                                          "value": "any"
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "password": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "radio": {
+                                    "align": "center",
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": "value"
+                                      }
+                                    ],
+                                    "selectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_checked",
+                                      "style": {}
+                                    },
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "unselectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_unchecked",
+                                      "style": {}
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "readOnly": false,
+                                  "slider": {
+                                    "handleColor": "",
+                                    "labels": {
+                                      "interval": 20,
+                                      "show": false
+                                    },
+                                    "max": 100,
+                                    "min": 0,
+                                    "railColor": "",
+                                    "step": 1,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "trackColor": ""
+                                  },
+                                  "style": {
+                                    "classes": ""
+                                  },
+                                  "tabIndex": 0,
+                                  "tel": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text-area": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "spellCheck": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrap": "soft"
+                                  },
+                                  "time-picker": {
+                                    "defaultToNow": false,
+                                    "format": "LT",
+                                    "locale": "en",
+                                    "maxTime": null,
+                                    "minTime": null,
+                                    "showSpinners": true,
+                                    "style": {
+                                      "classes": ""
+                                    }
+                                  },
+                                  "toggle": {
+                                    "align": "center",
+                                    "color": {
+                                      "selected": "",
+                                      "unselected": ""
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "type": "text",
+                                  "url": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "visible": true
+                                }
+                              ]
+                            },
+                            {
+                              "align": "center",
+                              "enabled": true,
+                              "enabledWhen": {},
+                              "justify": "center",
+                              "style": {
+                                "classes": ""
+                              },
+                              "visible": true,
+                              "visibleWhen": {},
+                              "widgets": [
+                                {
+                                  "checkbox": {
+                                    "align": "center",
+                                    "checkedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box",
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "indeterminateIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/indeterminate_check_box",
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "triState": false,
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "uncheckedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box_outline_blank",
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "ll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-time-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "lll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "dropdown": {
+                                    "allowCustomOptions": false,
+                                    "maxMenuHeight": 350,
+                                    "minMenuHeight": 150,
+                                    "multiSelect": false,
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "isDisabled": false,
+                                        "label": "",
+                                        "value": ""
+                                      }
+                                    ],
+                                    "placeholder": {
+                                      "color": "",
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {
+                                          "height": "16px",
+                                          "width": "16px"
+                                        }
+                                      },
+                                      "text": "Select..."
+                                    },
+                                    "search": {
+                                      "enabled": false,
+                                      "matching": "any",
+                                      "noResultsText": "No results found",
+                                      "searchParam": ""
+                                    },
+                                    "showClearIcon": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textAlign": "left",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrapMultiSelectValues": true
+                                  },
+                                  "email": {
+                                    "autoComplete": "",
+                                    "multiple": false,
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "enabled": true,
+                                  "file-upload": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "fileSizeLimit": {
+                                          "value": 10
+                                        },
+                                        "maxUploads": {
+                                          "enabled": true,
+                                          "value": 5
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "supportedFileTypes": {
+                                          "enabled": false,
+                                          "value": []
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "id": "version",
+                                  "label": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "text": "Numéro de version"
+                                  },
+                                  "layout": "column",
+                                  "number": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "max": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "min": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "step": {
+                                          "enabled": false,
+                                          "value": ""
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "password": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "radio": {
+                                    "align": "center",
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": "value"
+                                      }
+                                    ],
+                                    "selectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_checked",
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "unselectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_unchecked",
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "readOnly": false,
+                                  "slider": {
+                                    "handleColor": "",
+                                    "labels": {
+                                      "interval": 20,
+                                      "show": false
+                                    },
+                                    "max": 100,
+                                    "min": 0,
+                                    "railColor": "",
+                                    "step": 1,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "trackColor": ""
+                                  },
+                                  "style": {
+                                    "classes": ""
+                                  },
+                                  "tabIndex": 0,
+                                  "tel": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": true,
+                                          "value": 1
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": true
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {
+                                        "tooShort": "Nom trop court."
+                                      },
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text-area": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "spellCheck": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrap": "soft"
+                                  },
+                                  "time-picker": {
+                                    "defaultToNow": false,
+                                    "format": "LT",
+                                    "locale": "en",
+                                    "maxTime": null,
+                                    "minTime": null,
+                                    "showSpinners": true,
+                                    "style": {
+                                      "classes": ""
+                                    }
+                                  },
+                                  "toggle": {
+                                    "align": "center",
+                                    "color": {
+                                      "selected": "",
+                                      "unselected": ""
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "type": "text",
+                                  "url": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": ""
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "visible": true
+                                },
+                                {
+                                  "checkbox": {
+                                    "align": "center",
+                                    "checkedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box",
+                                      "style": {}
+                                    },
+                                    "indeterminateIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/indeterminate_check_box",
+                                      "style": {}
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "triState": false,
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "uncheckedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/check_box_outline_blank",
+                                      "style": {}
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "ll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "date-time-picker": {
+                                    "defaultToNow": false,
+                                    "dismissOnSelect": true,
+                                    "displayType": "input",
+                                    "format": "lll",
+                                    "locale": "en",
+                                    "maxDate": null,
+                                    "minDate": null,
+                                    "modalStyle": {
+                                      "classes": ""
+                                    },
+                                    "placeholder": "Select date",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "dropdown": {
+                                    "allowCustomOptions": false,
+                                    "maxMenuHeight": 350,
+                                    "minMenuHeight": 150,
+                                    "multiSelect": false,
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [],
+                                    "placeholder": {
+                                      "color": "",
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {
+                                          "height": "16px",
+                                          "width": "16px"
+                                        }
+                                      },
+                                      "text": "Select..."
+                                    },
+                                    "search": {
+                                      "enabled": false,
+                                      "matching": "any",
+                                      "noResultsText": "No results found",
+                                      "searchParam": ""
+                                    },
+                                    "showClearIcon": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textAlign": "left",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrapMultiSelectValues": true
+                                  },
+                                  "email": {
+                                    "autoComplete": "off",
+                                    "multiple": false,
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "enabled": true,
+                                  "file-upload": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "fileSizeLimit": {
+                                          "value": 10
+                                        },
+                                        "maxUploads": {
+                                          "enabled": true,
+                                          "value": 5
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "supportedFileTypes": {
+                                          "enabled": false,
+                                          "value": []
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "id": "description",
+                                  "label": {
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "text": "Description"
+                                  },
+                                  "layout": "column",
+                                  "number": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "max": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "min": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        },
+                                        "step": {
+                                          "enabled": false,
+                                          "value": "any"
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "password": {
+                                    "autoComplete": "",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "radio": {
+                                    "align": "center",
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": "value"
+                                      }
+                                    ],
+                                    "selectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_checked",
+                                      "style": {}
+                                    },
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "unselectedIcon": {
+                                      "color": {
+                                        "disabled": "",
+                                        "enabled": ""
+                                      },
+                                      "path": "material/radio_button_unchecked",
+                                      "style": {}
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "readOnly": false,
+                                  "slider": {
+                                    "handleColor": "",
+                                    "labels": {
+                                      "interval": 20,
+                                      "show": false
+                                    },
+                                    "max": 100,
+                                    "min": 0,
+                                    "railColor": "",
+                                    "step": 1,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "trackColor": ""
+                                  },
+                                  "style": {
+                                    "classes": ""
+                                  },
+                                  "tabIndex": 0,
+                                  "tel": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": 3
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {
+                                        "tooShort": "Nom trop court."
+                                      },
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "text-area": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "spellCheck": true,
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    },
+                                    "wrap": "soft"
+                                  },
+                                  "time-picker": {
+                                    "defaultToNow": false,
+                                    "format": "LT",
+                                    "locale": "en",
+                                    "maxTime": null,
+                                    "minTime": null,
+                                    "showSpinners": true,
+                                    "style": {
+                                      "classes": ""
+                                    }
+                                  },
+                                  "toggle": {
+                                    "align": "center",
+                                    "color": {
+                                      "selected": "",
+                                      "unselected": ""
+                                    },
+                                    "justify": "start",
+                                    "layout": "row",
+                                    "optionStyle": {
+                                      "classes": ""
+                                    },
+                                    "options": [
+                                      {
+                                        "text": "text",
+                                        "value": ""
+                                      }
+                                    ],
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "textPosition": "right",
+                                    "type": "boolean",
+                                    "validation": {
+                                      "constraints": {
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "type": "text",
+                                  "url": {
+                                    "autoComplete": "off",
+                                    "placeholder": "",
+                                    "style": {
+                                      "classes": ""
+                                    },
+                                    "validation": {
+                                      "constraints": {
+                                        "maxLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "minLength": {
+                                          "enabled": false,
+                                          "value": null
+                                        },
+                                        "pattern": {
+                                          "enabled": false,
+                                          "value": ""
+                                        },
+                                        "required": {
+                                          "enabled": false
+                                        }
+                                      },
+                                      "icon": {
+                                        "color": "",
+                                        "path": "",
+                                        "style": {}
+                                      },
+                                      "message": {},
+                                      "style": {
+                                        "classes": ""
+                                      }
+                                    }
+                                  },
+                                  "visible": true
+                                }
+                              ]
+                            }
+                          ],
+                          "justify": "start",
+                          "style": {
+                            "classes": ""
+                          }
+                        },
+                        "style": {
+                          "classes": ""
+                        },
+                        "visible": true
+                      }
+                    ],
+                    "style": {
+                      "padding": "0 1rem 0 1rem"
+                    }
+                  },
+                  "name": "addEditRecipe",
+                  "validation": {
+                    "isInvalid": false,
+                    "status": {
+                      "description": "valid",
+                      "name": "valid",
+                      "product_code": "valid",
+                      "version": "valid"
+                    }
+                  }
+                },
+                "type": "ia.input.form"
+              },
+              {
+                "children": [
+                  {
+                    "meta": {
+                      "name": "Label"
+                    },
+                    "position": {
+                      "basis": "32px"
+                    },
+                    "props": {
+                      "style": {
+                        "classes": "Form/section"
+                      },
+                      "text": "Gestion recette en cours"
+                    },
+                    "type": "ia.display.label"
+                  },
+                  {
+                    "meta": {
+                      "name": "Button"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "image": {
+                        "icon": {
+                          "path": "material/pause_circle_outline"
+                        }
+                      },
+                      "style": {
+                        "backgroundColor": "--color-orange"
+                      },
+                      "text": "Mettre en pause"
+                    },
+                    "type": "ia.input.button"
+                  },
+                  {
+                    "meta": {
+                      "name": "Button_0"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "image": {
+                        "icon": {
+                          "path": "material/stop"
+                        }
+                      },
+                      "style": {
+                        "classes": "button-destructive"
+                      },
+                      "text": "Arrêter la recette"
+                    },
+                    "type": "ia.input.button"
+                  },
+                  {
+                    "meta": {
+                      "name": "Button_1"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "image": {
+                        "icon": {
+                          "path": "material/history_edu"
+                        }
+                      },
+                      "primary": false,
+                      "text": "Historique des modifications de la recette en cours"
+                    },
+                    "type": "ia.input.button"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexRecipeCurrentlyInUse"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "propConfig": {
+                  "position.display": {
+                    "binding": {
+                      "config": {
+                        "path": "view.custom.displayRecipeCurrentlyInUseTab"
+                      },
+                      "type": "property"
+                    }
+                  }
+                },
+                "props": {
+                  "direction": "column",
+                  "justify": "space-around",
+                  "style": {
+                    "borderLeft": "1px solid var(--neutral-50)",
+                    "gap": "10px",
+                    "padding": "--margin-standard"
+                  }
+                },
+                "type": "ia.container.flex"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "grow": 1
+                        },
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "config": {
+                                "expression": "concat(\"Version \", lower({view.custom.recipe.status.current.label}))"
+                              },
+                              "type": "expr"
+                            }
+                          }
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "meta": {
+                          "name": "Icon",
+                          "tooltip": {
+                            "delay": 0,
+                            "enabled": true,
+                            "location": "center-left"
+                          }
+                        },
+                        "position": {
+                          "basis": "30px"
+                        },
+                        "propConfig": {
+                          "meta.tooltip.text": {
+                            "binding": {
+                              "config": {
+                                "path": "view.custom.recipe.status.current.label"
+                              },
+                              "type": "property"
+                            }
+                          },
+                          "props.color": {
+                            "binding": {
+                              "config": {
+                                "path": "view.custom.recipe.status.current.color"
+                              },
+                              "type": "property"
+                            }
+                          },
+                          "props.path": {
+                            "binding": {
+                              "config": {
+                                "path": "view.custom.recipe.status.current.icon"
+                              },
+                              "type": "property"
+                            }
+                          }
+                        },
+                        "type": "ia.display.icon"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexContainer"
+                    },
+                    "position": {
+                      "basis": "32px"
+                    },
+                    "props": {
+                      "style": {
+                        "classes": "Form/section"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "meta": {
+                      "name": "downArrow"
+                    },
+                    "position": {
+                      "basis": "20px"
+                    },
+                    "propConfig": {
+                      "position.display": {
+                        "binding": {
+                          "config": {
+                            "expression": "toBoolean(\r\n\t{view.custom.recipe.status.canInvalidate} | \r\n\t{view.custom.recipe.status.canIncrement}\r\n)"
+                          },
+                          "type": "expr"
+                        }
+                      }
+                    },
+                    "props": {
+                      "path": "material/keyboard_arrow_down"
+                    },
+                    "type": "ia.display.icon"
+                  },
+                  {
+                    "events": {
+                      "component": {
+                        "onActionPerformed": {
+                          "config": {
+                            "script": "\tRecipe.status.request_set_status(\n\t\tself\u003dself,\n\t\trecipe_id\u003d self.view.params.recipeId,\n\t\tversion_id\u003dself.view.params.recipeVersionId,\n\t\tcurrent_status\u003dself.view.custom.recipe.status.current.status,\n\t\ttarget_status\u003dself.view.custom.recipe.status.next.status\n\t)\n\t\n\t# self.view.refreshBinding(\"custom.recipe.version.data\")"
+                          },
+                          "scope": "G",
+                          "type": "script"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "name": "btnNextStatus",
+                      "tooltip": {
+                        "text": "Droits insufisants"
+                      }
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "propConfig": {
+                      "meta.tooltip.enabled": {
+                        "binding": {
+                          "config": {
+                            "expression": "! {view.custom.recipe.status.rights.canIncrement}"
+                          },
+                          "type": "expr"
+                        }
+                      },
+                      "position.display": {
+                        "binding": {
+                          "config": {
+                            "path": "view.custom.recipe.status.canIncrement"
+                          },
+                          "type": "property"
+                        }
+                      },
+                      "props.enabled": {
+                        "binding": {
+                          "config": {
+                            "path": "view.custom.recipe.status.rights.canIncrement"
+                          },
+                          "type": "property"
+                        }
+                      },
+                      "props.image.icon.path": {
+                        "binding": {
+                          "config": {
+                            "path": "view.custom.recipe.status.next.icon"
+                          },
+                          "type": "property"
+                        }
+                      },
+                      "props.style.backgroundColor": {
+                        "binding": {
+                          "config": {
+                            "path": "view.custom.recipe.status.next.color"
+                          },
+                          "type": "property"
+                        }
+                      },
+                      "props.text": {
+                        "binding": {
+                          "config": {
+                            "path": "view.custom.recipe.status.next.label"
+                          },
+                          "type": "property"
+                        }
+                      }
+                    },
+                    "props": {
+                      "image": {
+                        "icon": {}
+                      }
+                    },
+                    "type": "ia.input.button"
+                  },
+                  {
+                    "events": {
+                      "component": {
+                        "onActionPerformed": {
+                          "config": {
+                            "script": "\tRecipe.status.request_set_status(\n\t\t\tself\u003dself,\n\t\t\trecipe_id\u003d self.view.params.recipeId,\n\t\t\tversion_id\u003dself.view.params.recipeVersionId,\n\t\t\tcurrent_status\u003dself.view.custom.recipe.status.current.status,\n\t\t\ttarget_status\u003d \u0027INVALIDATED\u0027\n\t\t)\n\t\t\n\t\t# self.view.refreshBinding(\"custom.recipe.version.data\")"
+                          },
+                          "scope": "G",
+                          "type": "script"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "name": "btnInvalidate",
+                      "tooltip": {
+                        "text": "Droits insufisants"
+                      }
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "propConfig": {
+                      "meta.tooltip.enabled": {
+                        "binding": {
+                          "config": {
+                            "expression": "! {view.custom.recipe.status.rights.canInvalidate}"
+                          },
+                          "type": "expr"
+                        }
+                      },
+                      "position.display": {
+                        "binding": {
+                          "config": {
+                            "path": "view.custom.recipe.status.canInvalidate"
+                          },
+                          "type": "property"
+                        }
+                      },
+                      "props.enabled": {
+                        "binding": {
+                          "config": {
+                            "path": "view.custom.recipe.status.rights.canInvalidate"
+                          },
+                          "type": "property"
+                        }
+                      }
+                    },
+                    "props": {
+                      "image": {
+                        "icon": {
+                          "path": "material/close"
+                        }
+                      },
+                      "style": {
+                        "backgroundColor": "#EF4444",
+                        "classes": "button-destructive"
+                      },
+                      "text": "Invalidée"
+                    },
+                    "type": "ia.input.button"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexStatuts"
+                },
+                "position": {
+                  "basis": "330px",
+                  "shrink": 0
+                },
+                "propConfig": {
+                  "position.display": {
+                    "binding": {
+                      "config": {
+                        "expression": "{view.custom.displayStatusTab}"
+                      },
+                      "type": "expr"
+                    }
+                  }
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "borderLeft": "1px solid var(--neutral-50)",
+                    "gap": "10px",
+                    "padding": "--margin-standard"
+                  }
+                },
+                "type": "ia.container.flex"
+              }
+            ],
+            "meta": {
+              "name": "FlexHaut"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "type": "ia.container.flex"
+          },
+          {
+            "meta": {
+              "name": "Label"
+            },
+            "position": {
+              "basis": "32px",
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "classes": "Form/section",
+                "marginLeft": "--margin-standard",
+                "marginRight": "--margin-standard"
+              },
+              "text": "Paramètres de contrôle"
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Icon"
+                        },
+                        "position": {
+                          "basis": "30px",
+                          "shrink": 0
+                        },
+                        "props": {
+                          "path": "material/speed"
+                        },
+                        "type": "ia.display.icon"
+                      },
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "marginLeft": "5px"
+                          },
+                          "text": "Détection cadence faible",
+                          "textStyle": {
+                            "fontWeight": "bold"
+                          }
+                        },
+                        "type": "ia.display.label"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexContainer"
+                    },
+                    "position": {
+                      "basis": "250px",
+                      "shrink": 0
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "meta": {
+                      "name": "FlexContainer_1"
+                    },
+                    "position": {
+                      "basis": "1px",
+                      "shrink": 0
+                    },
+                    "props": {
+                      "style": {
+                        "borderLeft": "1px solid var(--neutral-50)"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "text": "Cadence faible lorsque inférieure à "
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "meta": {
+                          "name": "NumericEntryField_0"
+                        },
+                        "position": {
+                          "basis": "70px",
+                          "shrink": 0
+                        },
+                        "type": "ia.input.numeric-entry-field"
+                      },
+                      {
+                        "meta": {
+                          "name": "Label_0"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "text": "buvards/h pendant"
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "meta": {
+                          "name": "NumericEntryField"
+                        },
+                        "position": {
+                          "basis": "70px",
+                          "shrink": 0
+                        },
+                        "type": "ia.input.numeric-entry-field"
+                      },
+                      {
+                        "meta": {
+                          "name": "Label_1"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "text": "mn"
+                        },
+                        "type": "ia.display.label"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexContainer_0"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "style": {
+                        "gap": "10px",
+                        "overflow": "visible"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexContainer_0"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "style": {
+                    "gap": "10px",
+                    "overflow": "visible"
+                  }
+                },
+                "type": "ia.container.flex"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Icon"
+                        },
+                        "position": {
+                          "basis": "30px",
+                          "shrink": 0
+                        },
+                        "props": {
+                          "path": "material/fireplace"
+                        },
+                        "type": "ia.display.icon"
+                      },
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "marginLeft": "5px"
+                          },
+                          "text": "Vitesse du four",
+                          "textStyle": {
+                            "fontWeight": "bold"
+                          }
+                        },
+                        "type": "ia.display.label"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexContainer"
+                    },
+                    "position": {
+                      "basis": "250px",
+                      "shrink": 0
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "meta": {
+                      "name": "FlexContainer_1"
+                    },
+                    "position": {
+                      "basis": "1px",
+                      "shrink": 0
+                    },
+                    "props": {
+                      "style": {
+                        "borderLeft": "1px solid var(--neutral-50)"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "text": "La vitesse du four est correcte lorsqu\u0027elle se situe entre"
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "meta": {
+                          "name": "NumericEntryField_0"
+                        },
+                        "position": {
+                          "basis": "70px",
+                          "shrink": 0
+                        },
+                        "type": "ia.input.numeric-entry-field"
+                      },
+                      {
+                        "meta": {
+                          "name": "Label_0"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "text": "m/s et "
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "meta": {
+                          "name": "NumericEntryField"
+                        },
+                        "position": {
+                          "basis": "70px",
+                          "shrink": 0
+                        },
+                        "type": "ia.input.numeric-entry-field"
+                      },
+                      {
+                        "meta": {
+                          "name": "Label_1"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "text": "m/s"
+                        },
+                        "type": "ia.display.label"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexContainer_0"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "style": {
+                        "gap": "10px",
+                        "overflow": "visible"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexContainer_3"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "style": {
+                    "gap": "10px",
+                    "overflow": "visible"
+                  }
+                },
+                "type": "ia.container.flex"
+              }
+            ],
+            "meta": {
+              "name": "FlexParamControle"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "props": {
+              "direction": "column",
+              "style": {
+                "classes": "Box/BoxShadow",
+                "gap": "10px"
+              }
+            },
+            "type": "ia.container.flex"
+          },
+          {
+            "meta": {
+              "name": "Label_0"
+            },
+            "position": {
+              "basis": "32px",
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "classes": "Form/section",
+                "marginLeft": "--margin-standard",
+                "marginRight": "--margin-standard"
+              },
+              "text": "Contenu de la recette"
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "children": [
+              {
+                "meta": {
+                  "name": "ToggleSwitch"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "label": {
+                    "text": "Activer la modification de la recette en cours"
+                  },
+                  "style": {
+                    "marginLeft": "--margin-standard",
+                    "marginRight": "--margin-standard"
+                  }
+                },
+                "type": "ia.input.toggle-switch"
+              }
+            ],
+            "meta": {
+              "name": "FlexActiveModif"
+            },
+            "position": {
+              "basis": "36px",
+              "shrink": 0
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.mode.runtime"
+                  },
+                  "type": "property"
+                }
+              }
+            },
+            "type": "ia.container.flex"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "marginTop": "--margin-standard"
+                          },
+                          "text": "DÉPILEUR",
+                          "textStyle": {
+                            "fontSize": "18px",
+                            "fontWeight": "500",
+                            "textAlign": "center"
+                          }
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "children": [
+                          {
+                            "meta": {
+                              "name": "Parametre"
+                            },
+                            "position": {
+                              "basis": "70%"
+                            },
+                            "props": {
+                              "text": "Paramètre"
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Consommation"
+                            },
+                            "position": {
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.basis": {
+                                "binding": {
+                                  "config": {
+                                    "expression": "if({view.custom.mode.runtime}, \u002710%\u0027, \u002720%\u0027)"
+                                  },
+                                  "type": "expr"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Cons.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Minimum"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Min.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Maximum"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Max.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Actuel"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.display": {
+                                "binding": {
+                                  "config": {
+                                    "path": "view.custom.mode.runtime"
+                                  },
+                                  "type": "property"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Actuel",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          }
+                        ],
+                        "meta": {
+                          "name": "ColumnHeaders"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 500,
+                            "gap": "5px",
+                            "paddingBottom": "5px",
+                            "scrollbar-gutter": "stable both-edges"
+                          }
+                        },
+                        "type": "ia.container.flex"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexHeader"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "backgroundColor": "--neutral-30",
+                        "borderBottom": "1px solid var(--neutral-50)",
+                        "gap": "5px"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "FlexRepeater"
+                        },
+                        "propConfig": {
+                          "props.instances": {
+                            "binding": {
+                              "config": {
+                                "bidirectional": true,
+                                "coalesce": true,
+                                "path": "view.custom.recipe.version.params.destacker"
+                              },
+                              "type": "property"
+                            }
+                          }
+                        },
+                        "props": {
+                          "direction": "column",
+                          "elementPosition": {
+                            "basis": "auto",
+                            "grow": 0,
+                            "shrink": 0
+                          },
+                          "path": "Pages/Processes/Matieres_Premieres/Recipes/Components/RecipeEditor/ParameterField",
+                          "style": {
+                            "backgroundColor": "--neutral-30",
+                            "gap": "1px"
+                          },
+                          "useDefaultViewHeight": false,
+                          "useDefaultViewWidth": false
+                        },
+                        "type": "ia.display.flex-repeater"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexParams"
+                    },
+                    "position": {
+                      "grow": 1,
+                      "shrink": 0
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "scrollbar-gutter": "stable both-edges"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexDestacker"
+                },
+                "position": {
+                  "basis": "25%",
+                  "grow": 1
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "classes": "Box/BoxShadow",
+                    "padding": "0px"
+                  }
+                },
+                "type": "ia.container.flex"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "marginTop": "--margin-standard"
+                          },
+                          "text": "IMPRÉGNATION",
+                          "textStyle": {
+                            "fontSize": "18px",
+                            "fontWeight": "500",
+                            "textAlign": "center"
+                          }
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "children": [
+                          {
+                            "meta": {
+                              "name": "Label_0"
+                            },
+                            "position": {
+                              "basis": "70%"
+                            },
+                            "props": {
+                              "text": "Paramètre"
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_1"
+                            },
+                            "position": {
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.basis": {
+                                "binding": {
+                                  "config": {
+                                    "expression": "if({view.custom.mode.runtime}, \u002710%\u0027, \u002720%\u0027)"
+                                  },
+                                  "type": "expr"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Cons.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_2"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Min.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_3"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Max.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_4"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.display": {
+                                "binding": {
+                                  "config": {
+                                    "path": "view.custom.mode.runtime"
+                                  },
+                                  "type": "property"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Actuel",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          }
+                        ],
+                        "meta": {
+                          "name": "FlexContainer"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 500,
+                            "gap": "5px",
+                            "paddingBottom": "5px",
+                            "scrollbar-gutter": "stable both-edges"
+                          }
+                        },
+                        "type": "ia.container.flex"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexHeader"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "backgroundColor": "--neutral-30",
+                        "borderBottom": "1px solid var(--neutral-50)",
+                        "gap": "5px"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "FlexRepeater"
+                        },
+                        "propConfig": {
+                          "props.instances": {
+                            "binding": {
+                              "config": {
+                                "bidirectional": true,
+                                "coalesce": true,
+                                "path": "view.custom.recipe.version.params.impregnation"
+                              },
+                              "type": "property"
+                            }
+                          }
+                        },
+                        "props": {
+                          "direction": "column",
+                          "elementPosition": {
+                            "basis": "auto",
+                            "grow": 0,
+                            "shrink": 0
+                          },
+                          "path": "Pages/Processes/Matieres_Premieres/Recipes/Components/RecipeEditor/ParameterField",
+                          "style": {
+                            "backgroundColor": "--neutral-30",
+                            "gap": "1px"
+                          },
+                          "useDefaultViewHeight": false,
+                          "useDefaultViewWidth": false
+                        },
+                        "type": "ia.display.flex-repeater"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexParams"
+                    },
+                    "position": {
+                      "basis": "100px",
+                      "grow": 1
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "scrollbar-gutter": "stable both-edges"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexImpregnation"
+                },
+                "position": {
+                  "basis": "25%",
+                  "grow": 1
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "classes": "Box/BoxShadow",
+                    "padding": "0px"
+                  }
+                },
+                "type": "ia.container.flex"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "marginTop": "--margin-standard"
+                          },
+                          "text": "FOUR",
+                          "textStyle": {
+                            "fontSize": "18px",
+                            "fontWeight": "500",
+                            "textAlign": "center"
+                          }
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "children": [
+                          {
+                            "meta": {
+                              "name": "Label_0"
+                            },
+                            "position": {
+                              "basis": "70%"
+                            },
+                            "props": {
+                              "text": "Paramètre"
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_1"
+                            },
+                            "position": {
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.basis": {
+                                "binding": {
+                                  "config": {
+                                    "expression": "if({view.custom.mode.runtime}, \u002710%\u0027, \u002720%\u0027)"
+                                  },
+                                  "type": "expr"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Cons.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_2"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Min.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_3"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Max.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_4"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.display": {
+                                "binding": {
+                                  "config": {
+                                    "path": "view.custom.mode.runtime"
+                                  },
+                                  "type": "property"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Actuel",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          }
+                        ],
+                        "meta": {
+                          "name": "FlexContainer"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 500,
+                            "gap": "5px",
+                            "paddingBottom": "5px",
+                            "scrollbar-gutter": "stable both-edges"
+                          }
+                        },
+                        "type": "ia.container.flex"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexHeader"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "backgroundColor": "--neutral-30",
+                        "borderBottom": "1px solid var(--neutral-50)",
+                        "gap": "5px"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "FlexRepeater"
+                        },
+                        "propConfig": {
+                          "props.instances": {
+                            "binding": {
+                              "config": {
+                                "bidirectional": true,
+                                "coalesce": true,
+                                "path": "view.custom.recipe.version.params.oven"
+                              },
+                              "type": "property"
+                            }
+                          }
+                        },
+                        "props": {
+                          "direction": "column",
+                          "elementPosition": {
+                            "basis": "auto",
+                            "grow": 0,
+                            "shrink": 0
+                          },
+                          "path": "Pages/Processes/Matieres_Premieres/Recipes/Components/RecipeEditor/ParameterField",
+                          "style": {
+                            "backgroundColor": "--neutral-30",
+                            "gap": "1px"
+                          },
+                          "useDefaultViewHeight": false,
+                          "useDefaultViewWidth": false
+                        },
+                        "type": "ia.display.flex-repeater"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexParams"
+                    },
+                    "position": {
+                      "basis": "100px",
+                      "grow": 1
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "scrollbar-gutter": "stable both-edges"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexOven"
+                },
+                "position": {
+                  "basis": "25%",
+                  "grow": 1
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "classes": "Box/BoxShadow",
+                    "padding": "0px"
+                  }
+                },
+                "type": "ia.container.flex"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "Label"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "marginTop": "--margin-standard"
+                          },
+                          "text": "EMPILEUR",
+                          "textStyle": {
+                            "fontSize": "18px",
+                            "fontWeight": "500",
+                            "textAlign": "center"
+                          }
+                        },
+                        "type": "ia.display.label"
+                      },
+                      {
+                        "children": [
+                          {
+                            "meta": {
+                              "name": "Label_0"
+                            },
+                            "position": {
+                              "basis": "70%"
+                            },
+                            "props": {
+                              "text": "Paramètre"
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_1"
+                            },
+                            "position": {
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.basis": {
+                                "binding": {
+                                  "config": {
+                                    "expression": "if({view.custom.mode.runtime}, \u002710%\u0027, \u002720%\u0027)"
+                                  },
+                                  "type": "expr"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Cons.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_2"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Min.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_3"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "props": {
+                              "text": "Max.",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          },
+                          {
+                            "meta": {
+                              "name": "Label_4"
+                            },
+                            "position": {
+                              "basis": "10%",
+                              "shrink": 0
+                            },
+                            "propConfig": {
+                              "position.display": {
+                                "binding": {
+                                  "config": {
+                                    "path": "view.custom.mode.runtime"
+                                  },
+                                  "type": "property"
+                                }
+                              }
+                            },
+                            "props": {
+                              "text": "Actuel",
+                              "textStyle": {
+                                "textAlign": "center"
+                              }
+                            },
+                            "type": "ia.display.label"
+                          }
+                        ],
+                        "meta": {
+                          "name": "FlexContainer"
+                        },
+                        "position": {
+                          "shrink": 0
+                        },
+                        "props": {
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 500,
+                            "gap": "5px",
+                            "paddingBottom": "5px",
+                            "scrollbar-gutter": "stable both-edges"
+                          }
+                        },
+                        "type": "ia.container.flex"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexHeader"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "backgroundColor": "--neutral-30",
+                        "borderBottom": "1px solid var(--neutral-50)",
+                        "gap": "5px"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  },
+                  {
+                    "children": [
+                      {
+                        "meta": {
+                          "name": "FlexRepeater"
+                        },
+                        "propConfig": {
+                          "props.instances": {
+                            "binding": {
+                              "config": {
+                                "bidirectional": true,
+                                "coalesce": true,
+                                "path": "view.custom.recipe.version.params.stacker"
+                              },
+                              "type": "property"
+                            }
+                          }
+                        },
+                        "props": {
+                          "direction": "column",
+                          "elementPosition": {
+                            "basis": "auto",
+                            "grow": 0,
+                            "shrink": 0
+                          },
+                          "path": "Pages/Processes/Matieres_Premieres/Recipes/Components/RecipeEditor/ParameterField",
+                          "style": {
+                            "backgroundColor": "--neutral-30",
+                            "gap": "1px"
+                          },
+                          "useDefaultViewHeight": false,
+                          "useDefaultViewWidth": false
+                        },
+                        "type": "ia.display.flex-repeater"
+                      }
+                    ],
+                    "meta": {
+                      "name": "FlexParams"
+                    },
+                    "position": {
+                      "basis": "100px",
+                      "grow": 1
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "scrollbar-gutter": "stable both-edges"
+                      }
+                    },
+                    "type": "ia.container.flex"
+                  }
+                ],
+                "meta": {
+                  "name": "FlexStacker"
+                },
+                "position": {
+                  "basis": "25%",
+                  "grow": 1
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "classes": "Box/BoxShadow",
+                    "padding": "0px"
+                  }
+                },
+                "type": "ia.container.flex"
+              }
+            ],
+            "meta": {
+              "name": "FlexParamsMachines"
+            },
+            "position": {
+              "grow": 1,
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "gap": "5px"
+              }
+            },
+            "type": "ia.container.flex"
+          }
+        ],
+        "meta": {
+          "name": "FlexContainer"
+        },
+        "position": {
+          "grow": 1
+        },
+        "props": {
+          "direction": "column"
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\tRecipe.version.closePopup()"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "btnCancel"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "props": {
+              "primary": false,
+              "text": "Annuler"
+            },
+            "type": "ia.input.button"
+          },
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\trecipeVersionParams \u003d self.view.custom.recipe.version.params\n\trecipeVersionData \u003d self.view.custom.recipe.updated_data\n\t\n\tRecipe.version.add_edit(\n\t\tself\u003dself,\n\t\trecipe_id\u003d self.view.params.recipeId,\n\t\tversion_id\u003d self.view.params.recipeVersionId,\n\t\tversion\u003d recipeVersionData[\u0027version\u0027],\n\t\tdescription\u003d recipeVersionData[\u0027description\u0027],\n\t\tmachine_parameters\u003d recipeVersionParams\n\t)\n\t\n\tRecipe.version.closePopup()"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "btnSave"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.enableParameterEditing"
+                  },
+                  "type": "property"
+                }
+              },
+              "props.enabled": {
+                "binding": {
+                  "config": {
+                    "expression": "{view.custom.formIsValid}"
+                  },
+                  "type": "expr"
+                }
+              }
+            },
+            "props": {
+              "text": "Sauvegarder"
+            },
+            "type": "ia.input.button"
+          }
+        ],
+        "meta": {
+          "name": "footer"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.enableParameterEditing}"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "justify": "flex-end",
+          "style": {
+            "borderTop": "1px solid var(--neutral-50)",
+            "gap": "5px",
+            "overflow": "visible",
+            "padding": "10px"
+          }
+        },
+        "type": "ia.container.flex"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column"
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "refreshRecipeVersions",
+          "pageScope": false,
+          "script": "\tself.view.refreshBinding(\"custom.recipe.version.data\")",
+          "sessionScope": true,
+          "viewScope": false
+        }
+      ]
+    },
+    "type": "ia.container.flex"
+  }
+}
